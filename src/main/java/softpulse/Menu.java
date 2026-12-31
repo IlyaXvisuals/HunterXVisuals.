@@ -8,7 +8,7 @@ import net.minecraft.network.chat.Component;
 public class Menu extends Screen {
     static final String[] TITLES = {"HUD", "Экран", "Эффекты", "Прочее"};
     // -1 is the FPS boost button
-    static final int[][] GROUPS = {{0, 1, 2, 9, 10, 13}, {3, 11, 12, 8, 16, 20, 21}, {4, 5, 15, 6, 7}, {14, 18, 19, 17, 22, -1}};
+    static final int[][] GROUPS = {{0, 1, 2, 9, 10, 13, 25}, {3, 11, 12, 8, 16, 20, 21}, {4, 5, 15, 6, 7, 26}, {14, 18, 19, 17, 22, 23, 24}};
     static final int W = 96, ROW = 18;
     private int open = -1, popX, popY;
 
@@ -90,6 +90,7 @@ public class Menu extends Screen {
                 if (i >= 0 && i < SoftPulse.OPTIONS[open].length) {
                     SoftPulse.V[open] = i;
                     SoftPulse.save();
+                    if (open == 23) SoftPulse.boost();
                 }
             }
             open = -1;
@@ -99,14 +100,14 @@ public class Menu extends Screen {
             for (int r = 0; r < GROUPS[c].length; r++) {
                 if (!in(e.x(), e.y(), left(c), top() + r * ROW, W, ROW)) continue;
                 int id = GROUPS[c][r];
-                if (id < 0) SoftPulse.boost();
-                else if (e.button() == 1) {
+                if (e.button() == 1) {
                     open = id;
                     popX = Math.min((int) e.x(), width - W - 2);
                     popY = Math.max(2, Math.min((int) e.y(), height - popH() - 2));
                 } else {
                     SoftPulse.V[id] = (SoftPulse.V[id] + 1) % SoftPulse.OPTIONS[id].length;
                     SoftPulse.save();
+                    if (id == 23) SoftPulse.boost();
                 }
                 return true;
             }

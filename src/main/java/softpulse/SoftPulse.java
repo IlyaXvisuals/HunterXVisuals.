@@ -31,7 +31,7 @@ import net.minecraft.world.entity.player.Player;
 import java.nio.file.Path;
 
 public class SoftPulse implements ClientModInitializer {
-    static final String[] NAMES = {"FPS", "Координаты", "Броня", "Клавиши", "Частицы удара", "Трейл", "Звук удара", "Звук еды", "Меч в руке", "Часы", "Пинг", "Кнопки мыши", "Прицел", "Скорость", "Тема", "Цвет трейла", "Плащ", "Друзья", "Цвет неба", "Нимб", "Инфо о цели", "Красный прицел", "Место инфо"};
+    static final String[] NAMES = {"FPS", "Координаты", "Броня", "Клавиши", "Частицы удара", "Трейл", "Звук удара", "Звук еды", "Меч в руке", "Часы", "Пинг", "Кнопки мыши", "Прицел", "Скорость", "Тема", "Цвет трейла", "Плащ", "Друзья", "Цвет неба", "Нимб", "Инфо о цели", "Красный прицел", "Место инфо", "Буст FPS", "Тихий фон", "Эффекты зелий", "Круг прыжка"};
     static final String[] COLOR = {"мята", "бирюза", "небо", "синий", "лаванда", "фиолет", "розовый", "красный", "персик", "золото", "лайм", "белый"};
     static final String[] OFF_COLOR = java.util.stream.Stream.concat(java.util.stream.Stream.of("выкл"), java.util.Arrays.stream(COLOR)).toArray(String[]::new);
     static final int[] PALETTE = {0xFF6EC8C8, 0xFF2FB5A8, 0xFF8CC3F0, 0xFF5A6ED2, 0xFFAFA0E6, 0xFF9650C8, 0xFFE6A0C3, 0xFFDC4650, 0xFFF0B496, 0xFFF0CD69, 0xFFA0D66E, 0xFFFFFFFF};
@@ -40,8 +40,10 @@ public class SoftPulse implements ClientModInitializer {
             {"выкл", "звёзды", "огонь", "души", "сердца"}, SOUNDS, SOUNDS,
             {"обычный", "низкий", "к центру", "маленький", "вперёд"},
             TOGGLE, TOGGLE, TOGGLE, {"выкл", "точка", "крест", "квадрат"}, TOGGLE, COLOR,
-            OFF_COLOR, {"выкл", "мята", "лаванда", "розовый", "мечи"}, TOGGLE, OFF_COLOR, OFF_COLOR, TOGGLE, TOGGLE, {"справа", "слева", "над прицелом", "под прицелом", "вверху"}};
-    static final int[] V = {1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+            OFF_COLOR, {"выкл", "мята", "лаванда", "розовый", "мечи"}, TOGGLE, OFF_COLOR, OFF_COLOR, TOGGLE, TOGGLE, {"справа", "слева", "над прицелом", "под прицелом", "вверху"}, {"не трогать", "мягкий", "средний", "максимум"}, TOGGLE, TOGGLE, TOGGLE};
+    static int savedLimit = -1;
+    static boolean wasOnGround = true;
+    static final int[] V = {1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
     static final Path FRIENDS = FabricLoader.getInstance().getConfigDir().resolve("hunterx-friends.txt");
     static final java.util.Set<String> friends = new java.util.TreeSet<>();
     public static int cape() { return V[16]; }
@@ -138,6 +140,15 @@ public class SoftPulse implements ClientModInitializer {
                 for (int i = 0; i < lines.length; i++) box(g, lines[i], x, y + i * 16, accent());
             }
         }
+        if (V[25] == 1) {
+            int ey = 24;
+            for (var effect : p.getActiveEffects()) {
+                String text = effect.getEffect().value().getDisplayName().getString() + " "
+                        + (effect.isInfiniteDuration() ? "∞" : effect.getDuration() / 20 + " с");
+                box(g, text, g.guiWidth() - mc.font.width(text) - 14, ey + 40, accent());
+                ey += 16;
+            }
+        }
         if (V[0] == 1) box(g, mc.getFps() + " FPS", 4, 4, accent());
         if (V[1] == 1) box(g, (int) Math.floor(p.getX()) + " " + (int) Math.floor(p.getY()) + " "
                 + (int) Math.floor(p.getZ()) + "  " + p.getDirection().getName(), 4, 20, accent());
@@ -168,20 +179,38 @@ public class SoftPulse implements ClientModInitializer {
     }
 
     static void boost() {
-        var mc = Minecraft.getInstance();
-        var o = mc.options;
+        if (V[23] == 0) return;
+        var o = Minecraft.getInstance().options;
+        int i = V[23] - 1;
         o.framerateLimit().set(60);
-        o.renderDistance().set(8);
-        o.simulationDistance().set(5);
-        o.cloudStatus().set(CloudStatus.OFF);
-        o.entityShadows().set(false);
+        o.renderDistance().set(new int[]{12, 8, 6}[i]);
+        o.simulationDistance().set(new int[]{8, 5, 5}[i]);
+        o.entityDistanceScaling().set(new double[]{1.0, 0.75, 0.5}[i]);
+        o.biomeBlendRadius().set(new int[]{2, 1, 0}[i]);
+        o.entityShadows().set(i == 0);
+        if (i > 0) o.cloudStatus().set(CloudStatus.OFF);
         o.save();
     }
 
     static void tick(Minecraft mc) {
+        boolean away = V[24] == 1 && !mc.isWindowActive();
+        if (away && savedLimit < 0) {
+            savedLimit = mc.options.framerateLimit().get();
+            mc.options.framerateLimit().set(10);
+        } else if (!away && savedLimit >= 0) {
+            mc.options.framerateLimit().set(savedLimit);
+            savedLimit = -1;
+        }
         var p = mc.player;
         if (p == null || mc.level == null || mc.isPaused()) return;
         ticks++;
+        if (V[26] == 1 && wasOnGround && !p.onGround() && p.getDeltaMovement().y > 0)
+            for (int i = 0; i < 16; i++) {
+                double a = i * Math.PI / 8;
+                mc.level.addParticle(new DustParticleOptions(accent() & 0xFFFFFF, 0.8f),
+                        p.getX() + Math.cos(a) * .7, p.getY() + .05, p.getZ() + Math.sin(a) * .7, 0, 0, 0);
+            }
+        wasOnGround = p.onGround();
         if (V[19] > 0 && ticks % 4 == 0)
             for (int i = 0; i < 10; i++) {
                 double a = i * Math.PI / 5;
