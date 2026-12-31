@@ -1,0 +1,1 @@
+{"required":true,"package":"softpulse.mixin","compatibilityLevel":"JAVA_21","client":["HandMixin","CapeMixin","SkyMixin"],"injectors":{"defaultRequire":1}}

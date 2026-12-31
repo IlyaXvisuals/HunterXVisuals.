@@ -1,0 +1,4 @@
+{"schemaVersion":1,"id":"hunterxvisuals","version":"1.0.0","name":"HunterXVisuals","description":"Soft visuals and HUD","environment":"client","mixins":["hunterx.mixins.json"],
+"entrypoints":{"client":["softpulse.SoftPulse"]},
+"depends":{"minecraft":"1.21.11","fabricloader":">=0.18.0","fabric-api":"*","java":">=21"},
+"recommends":{"iris":"*","sodium":"*","lithium":"*"}}
